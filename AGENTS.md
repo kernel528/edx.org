@@ -78,6 +78,31 @@ cd Edx-Courses/LFS141x-exploring-graphql/factor-express-demo/falcor-app-server/f
 npm start  # Runs: node index.js 2>&1
 ```
 
+### Kubernetes Lab Automation
+
+The `opencode-lab-scripts` branch added `lab-run.sh` for end-to-end lab setup and validation, `lab-cleanup.sh` for teardown, and local kind port mappings in `kind-opencode.yaml`: host `10080` to ingress HTTP `80`, and host `10443` to ingress HTTPS `443`.
+
+Run from the repository root:
+
+```bash
+./lab-run.sh
+WAIT_TIMEOUT=240s INGRESS_MODE=auto PF_WEB_PORT=18080 PF_CANARY_PORT=18083 ./lab-run.sh
+./lab-cleanup.sh
+```
+
+`lab-run.sh` checks API access with `kubectl get --raw /version` and supports kubectl versions without `kubectl version --short`. It waits for deployment rollouts and for `nginx-pod` and `liveness-exec` readiness, and recreates pod-only demo resources in step 2 to apply manifest changes.
+
+- `INGRESS_MODE=auto` (default) applies ingress only if the `nginx` ingress class exists; `true` always applies it, and `false` skips it.
+- Suggested port-forward defaults are `PF_WEB_PORT=18080` and `PF_CANARY_PORT=18083`.
+- `lab-cleanup.sh` removes resources created by the lab, including extra generated services, configmaps, and the CSR, while ignoring missing resources and manifests.
+
+Related configuration changes:
+
+- `Edx-Courses/LFS158x-intro-to-kubernetes/probe.yml`: the liveness pod uses `busybox:1.36`.
+- `Edx-Courses/LFS158x-intro-to-kubernetes/virtual-host-ingress.yaml`: ingress uses `spec.ingressClassName: nginx` rather than the deprecated annotation.
+- `Edx-Courses/LFS141x-exploring-graphql/factor-express-demo/falcor-app-server/index.js`: default port is `13000` (previously `3000`), overridable with `PORT`.
+- `Edx-Courses/LFS141x-exploring-graphql/factor-express-demo/falcor-app-server/falcor-express-demo/index.js`: default port is `19090` (previously `9090`), overridable with `PORT`.
+
 ### Kubernetes YAML Validation
 
 ```bash
